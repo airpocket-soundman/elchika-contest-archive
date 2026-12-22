@@ -37,6 +37,9 @@
       }
       *{box-sizing:border-box}
       html{scroll-behavior:smooth}
+      /* hiding the main list must not let scroll anchoring drag the
+         subview down to where the clicked link used to be */
+      body{overflow-anchor:none}
       @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
       body{
         margin:0; background:var(--bg); color:var(--ink);
@@ -157,7 +160,7 @@
       .cross{margin:20px 2px 0}
       .cross a{color:var(--link);font-weight:700;text-decoration:none;font-size:15px}
       .cross a:hover{text-decoration:underline;text-underline-offset:3px}
-      body.in-subview header,body.in-subview .toolbar,body.in-subview main{display:none}
+      body.in-subview header,body.in-subview .toolbar,body.in-subview main,body.in-subview footer{display:none}
       @media (max-width:640px){
         .wrap{padding:20px 14px 56px}
         ul.links{grid-template-columns:1fr}
@@ -372,14 +375,56 @@
     <script>
       (function(){
         var views = Array.prototype.slice.call(document.querySelectorAll('.subview'));
-        function route(){
-          var m = location.hash.match(/^#\/([a-z0-9]+)\/(entries|winners)$/);
+        var savedScroll = 0;
+        function scrollTopInstant(){
+          var root = document.documentElement;
+          var prev = root.style.scrollBehavior;
+          root.style.scrollBehavior = 'auto';
+          window.scrollTo(0, 0);
+          root.style.scrollBehavior = prev;
+        }
+        function show(hash){
+          var m = (hash || '').match(/^#\/([a-z0-9]+)\/(entries|winners)$/);
           var target = m ? document.getElementById('view-' + m[1] + '-' + m[2]) : null;
+          var wasInSubview = document.body.classList.contains('in-subview');
+          if (target && !wasInSubview) savedScroll = window.scrollY || window.pageYOffset || 0;
           views.forEach(function(v){ v.hidden = v !== target; });
           document.body.classList.toggle('in-subview', !!target);
-          if (target) window.scrollTo(0, 0);
+          if (target) {
+            scrollTopInstant();
+            if (window.requestAnimationFrame) requestAnimationFrame(scrollTopInstant);
+          } else if (wasInSubview) {
+            var root = document.documentElement;
+            var prev = root.style.scrollBehavior;
+            root.style.scrollBehavior = 'auto';
+            window.scrollTo(0, savedScroll);
+            root.style.scrollBehavior = prev;
+          }
+          return target;
         }
+        function setHash(hash){
+          try { history.pushState(null, '', hash); }
+          catch (e) { try { location.hash = hash; } catch (e2) {} }
+        }
+        // Drive subview navigation from the click itself: the host webview
+        // may swallow plain hash-anchor navigation, so never rely on the
+        // browser changing location.hash / firing hashchange.
+        document.addEventListener('click', function(ev){
+          var a = ev.target.closest ? ev.target.closest('a[href^="#/"], a[data-back]') : null;
+          if (!a) return;
+          ev.preventDefault();
+          var hash = a.getAttribute('href');
+          if (a.hasAttribute('data-back')) {
+            show('');
+            setHash('#main');
+          } else {
+            show(hash);
+            setHash(hash);
+          }
+        });
+        function route(){ show(location.hash); }
         window.addEventListener('hashchange', route);
+        window.addEventListener('popstate', route);
         route();
         views.forEach(function(view){
           var input = view.querySelector('.sub-filter input');
