@@ -6,18 +6,16 @@ BASE = os.path.expanduser('~/workspace/your_files/elchika-awards')
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 # pending related pages (gyotaku not yet taken): contest -> [(label, original url)]
-PENDING = {}
-for y in (2025, 2024, 2023, 2022):
-    PENDING[f'SPRESENSE活用コンテスト {y}'] = [
-        ('応募要項', f'https://elchika.com/promotion/spresense{y}/conditions/'),
-        ('チュートリアル', f'https://elchika.com/promotion/spresense{y}/library/'),
-        ('掲示板', f'https://elchika.com/promotion/spresense{y}/discussion/'),
-        ('よくあるご質問', f'https://elchika.com/promotion/spresense{y}/faq/'),
-    ]
-PENDING['ラズパイIoTコンテスト'] = [
-    ('応募要項', 'https://elchika.com/promotion/raspberry2024/conditions/'),
-    ('よくあるご質問', 'https://elchika.com/promotion/raspberry2024/faq/'),
-]
+PENDING = {
+    'SPRESENSE活用コンテスト 2022': [
+        ('掲示板', 'https://elchika.com/promotion/spresense2022/discussion/'),
+        ('よくあるご質問', 'https://elchika.com/promotion/spresense2022/faq/'),
+    ],
+    'ラズパイIoTコンテスト': [
+        ('応募要項', 'https://elchika.com/promotion/raspberry2024/conditions/'),
+        ('よくあるご質問', 'https://elchika.com/promotion/raspberry2024/faq/'),
+    ],
+}
 
 WINNER_FILES = {
     'SPRESENSE活用コンテスト 2025': 'winners-spresense2025.html',
